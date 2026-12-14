@@ -21,3 +21,25 @@ test('both solvers preserve stops and return to start',()=>{
     assert.ok(after<=before+1e-7)
   }
 })
+test('cuts both legs across the date line without adding stops',()=>{
+  const p=parse('A,10,179\nB,16,-178')
+  const feature=geo(p,solve(p).path)
+  assert.deepEqual(feature.properties.stops,['A','B','A'])
+  assert.deepEqual(feature.geometry,{type:'MultiLineString',coordinates:[
+    [[179,10],[180,12]],
+    [[-180,12],[-178,16],[-180,12]],
+    [[180,12],[179,10]]
+  ]})
+})
+test('stops on the boundary never produce singleton lines',()=>{
+  const p=parse('A,0,180\nB,1,-180\nC,2,-179\nD,3,180\nE,4,179')
+  const g=geo(p,[0,1,2,3,4,0]).geometry
+  assert.equal(g.type,'MultiLineString')
+  for(const line of g.coordinates) {
+    assert.ok(line.length>=2)
+    for(let i=1;i<line.length;i++) assert.ok(Math.abs(line[i][0]-line[i-1][0])<=180)
+  }
+  assert.deepEqual(geo(p,[0,2,0]).geometry,{
+    type:'LineString',coordinates:[[-180,0],[-179,2],[-180,0]]
+  })
+})

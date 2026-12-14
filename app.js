@@ -80,8 +80,32 @@ function solve(points) {
 }
 
 function geo(points,path) {
-  return {type:'Feature',properties:{stops:path.map(i=>points[i].name)},
-    geometry:{type:'LineString',coordinates:path.map(i=>[points[i].lon,points[i].lat])}}
+  // RFC 7946 §3.1.9: keep each line on one side of the date line.
+  const lines=[]
+  function segment(a,b) {
+    const last=lines.at(-1)
+    if (last && last.at(-1)[0]===a[0]) last.push(b)
+    else lines.push([a,b])
+  }
+  for (let i=1;i<path.length;i++) {
+    const {lon:x,lat:y}=points[path[i-1]]
+    const {lon:u,lat:v}=points[path[i]]
+    if (Math.abs(u-x)<=180) segment([x,y],[u,v])
+    // A boundary stop can use either sign. Avoid zero-length cut pieces.
+    else if (Math.abs(x)===180) segment([u>0?180:-180,y],[u,v])
+    else if (Math.abs(u)===180) segment([x,y],[x>0?180:-180,v])
+    else {
+      const edge=x>0?180:-180
+      const left=Math.abs(edge-x), right=Math.abs(-edge-u)
+      const lat=y+(v-y)*left/(left+right)
+      segment([x,y],[edge,lat])
+      segment([-edge,lat],[u,v])
+    }
+  }
+  const geometry=lines.length===1
+    ? {type:'LineString',coordinates:lines[0]}
+    : {type:'MultiLineString',coordinates:lines}
+  return {type:'Feature',properties:{stops:path.map(i=>points[i].name)},geometry}
 }
 
 if (typeof module!=='undefined') module.exports={parse,km,solve,geo}
