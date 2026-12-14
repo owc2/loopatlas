@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop Atlas · Route planning</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body><main>
+<header>Route planning <span>● &nbsp; LOCAL ONLY</span></header>
+<h1>Loop Atlas</h1>
+<p>Reorder geographic stops for a shorter round trip. Paste coordinates to compare your original loop with the optimized route.</p>
+<section style="align-items:stretch">
+<aside><label>Stop, latitude, longitude
+<textarea id="points" rows="10" spellcheck="false">Baltimore,39.29,-76.61
+Boston,42.36,-71.06
+Richmond,37.54,-77.44
+Philadelphia,39.95,-75.16
+Washington,38.91,-77.04
+New York,40.71,-74.01
+New Haven,41.31,-72.93</textarea></label>
+<nav><button class="primary" id="run">Optimize loop</button><button id="sample">Reset</button></nav>
+<small role="status" id="status"></small></aside>
+<figure style="flex:2"><figcaption>Original in gray <span>New loop in violet</span></figcaption>
+<canvas id="map" width="880" height="510"></canvas><strong id="distance"></strong></figure>
+</section>
+<nav><button id="save">Export GeoJSON ↓</button><b id="order"></b></nav>
+<p>Start and finish at the first stop. Distances follow great-circle arcs. The sketch is schematic and ignores roads, terrain and travel times.</p>
+</main></body></html>
