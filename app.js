@@ -83,8 +83,8 @@ function geo(points,path) {
   // RFC 7946 §3.1.9: keep each line on one side of the date line.
   const lines=[]
   function segment(a,b) {
-    const last=lines.at(-1)
-    if (last && last.at(-1)[0]===a[0]) last.push(b)
+    const last=lines[lines.length-1]
+    if (last && last[last.length-1][0]===a[0]) last.push(b)
     else lines.push([a,b])
   }
   for (let i=1;i<path.length;i++) {
