@@ -23,8 +23,8 @@ New Haven,41.31,-72.93</textarea></label>
 <nav><button class="primary" id="run">Optimize loop</button><button id="sample">Reset</button></nav>
 <small role="status" id="status"></small></aside>
 <figure style="flex:2"><figcaption>Original in gray <span>New loop in violet</span></figcaption>
-<canvas id="map" width="880" height="510"></canvas><strong id="distance"></strong></figure>
+<canvas aria-label="Route sketch with numbered stops" aria-describedby="order" id="map" width="880" height="510"></canvas><strong id="distance"></strong></figure>
 </section>
 <nav><button id="save">Export GeoJSON ↓</button><b id="order"></b></nav>
-<p>Start and finish at the first stop. Distances follow great-circle arcs. The sketch is schematic and ignores roads, terrain and travel times.</p>
+<p>Thin lines connect offset numbers to their stops. Start and finish at the first stop. Distances follow great-circle arcs. The sketch is schematic and ignores roads, terrain and travel times.</p>
 </main></body></html>

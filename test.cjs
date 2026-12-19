@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const {parse,km,solve,geo}=require('./app.js')
+const {parse,km,solve,geo,placeLabels}=require('./app.js')
 test('short arc across date line',()=>assert.ok(Math.abs(km({lat:0,lon:179},{lat:0,lon:-179})-222.39)<.01))
 test('invalid input fails',()=>{
   for(const s of ['A,1,2','A,,1\nB,2,4','A,91,1\nB,2,4']) assert.throws(()=>parse(s))
@@ -42,4 +42,25 @@ test('stops on the boundary never produce singleton lines',()=>{
   assert.deepEqual(geo(p,[0,2,0]).geometry,{
     type:'LineString',coordinates:[[-180,0],[-179,2],[-180,0]]
   })
+})
+
+test('keeps isolated stops fixed and reserves their positions before moving labels',()=>{
+  const points=[[45,45],[45,45],[85,45],[45,85],[835,465]]
+  const labels=placeLabels(points)
+  for (const i of [0,2,3,4]) assert.deepEqual(labels[i],points[i])
+  assert.notDeepEqual(labels[1],points[1])
+  assert.deepEqual(labels,placeLabels(points))
+})
+
+test('all 100 labels fit without collisions, even at a single corner',()=>{
+  for (const point of [[45,45],[835,465],[440,255]]) {
+    const points=Array.from({length:100},()=>point.slice())
+    const labels=placeLabels(points)
+    assert.equal(labels.length,100)
+    labels.forEach(([x,y],i)=>{
+      assert.ok(x>=18 && x<=862 && y>=18 && y<=492)
+      for (const [u,v] of labels.slice(0,i)) assert.ok(Math.hypot(x-u,y-v)>=40)
+    })
+    assert.ok(points.every(([x,y])=>x===point[0] && y===point[1]))
+  }
 })

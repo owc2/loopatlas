@@ -108,7 +108,36 @@ function geo(points,path) {
   return {type:'Feature',properties:{stops:path.map(i=>points[i].name)},geometry}
 }
 
-if (typeof module!=='undefined') module.exports={parse,km,solve,geo}
+// Space 36px markers at least 40px apart on the 880 × 510 sketch.
+function placeLabels(points) {
+  const distance2=([x,y],[u,v])=>(x-u)**2+(y-v)**2
+  const grid=[]
+  for (let y=35;y<=475;y+=40)
+    for (let x=40;x<=840;x+=40) grid.push([x,y])
+
+  // Reserve unobstructed stops first, in visit order.
+  const fixed=[]
+  const labels=points.map(point=>{
+    if (fixed.some(other=>distance2(point,other)<40**2)) return null
+    fixed.push(point)
+    return point
+  })
+  let free=grid.filter(cell=>fixed.every(point=>distance2(cell,point)>=40**2))
+  if (free.length<points.length-fixed.length) {
+    // The grid alone always fits the 100-stop input limit.
+    free=grid
+    labels.fill(null)
+  }
+  return labels.map((label,i)=>{
+    if (label) return label
+    let best=0
+    for (let j=1;j<free.length;j++)
+      if (distance2(points[i],free[j])<distance2(points[i],free[best])) best=j
+    return free.splice(best,1)[0]
+  })
+}
+
+if (typeof module!=='undefined') module.exports={parse,km,solve,geo,placeLabels}
 else {
   const $=id=>document.getElementById(id)
   const sample=$('points').value
@@ -138,19 +167,35 @@ else {
       route.forEach(i=>g.lineTo(...pos(i)))
       g.stroke()
     }
-    g.font='bold 20px monospace'
+    const stops=path.slice(0,-1).map(pos)
+    const labels=placeLabels(stops)
+    g.strokeStyle='#aebac8'
+    g.lineWidth=2
+    labels.forEach(([u,v],k)=>{
+      const [x,y]=stops[k]
+      if (u===x && v===y) return
+      g.beginPath()
+      g.moveTo(x,y)
+      g.lineTo(u,v)
+      g.stroke()
+      g.fillStyle='#ebe6ff'
+      g.beginPath()
+      g.arc(x,y,4,0,2*Math.PI)
+      g.fill()
+    })
     g.textAlign='center'
-    path.slice(0,-1).forEach((i,k)=>{
-      const [u,v]=pos(i)
+    labels.forEach(([u,v],k)=>{
+      g.font='bold 20px monospace'
+      g.textBaseline='middle'
       g.fillStyle=k?'#ebe6ff':'#6deace'
       g.beginPath()
       g.arc(u,v,18,0,2*Math.PI)
       g.fill()
       g.fillStyle='#121622'
-      g.fillText(k+1,u,v+7)
+      g.fillText(k+1,u,v+1,29)
     })
     $('distance').textContent=before.toFixed(2)+' → '+after.toFixed(2)+' km'
-    $('order').textContent=path.map(i=>p[i].name).join(' → ')
+    $('order').textContent=path.map((i,k)=>(k%p.length+1)+'. '+p[i].name).join(' → ')
     $('status').textContent=(p.length<=15?'Exact minimum':'2-opt estimate')+' · '+
       (before?100*(before-after)/before:0).toFixed(1)+'% saved'
     $('save').disabled=false
